@@ -1,26 +1,55 @@
-# Autenticação Integrada GOV.BR + Sanctum
+# Autenticação GOV.BR
 
-Este sistema utiliza as credenciais federais do GOV.BR para identificação unívoca dos cidadãos e administradores, não requerendo criação de senhas no NVSL.
+## Fluxo OAuth2 com PKCE
 
-## Fluxo Técnico (OAuth2 Authorization Code Flow)
+```
+Frontend          Backend                GOV.BR SSO
+   |                  |                      |
+   |-- GET /auth/redirect ----------------->|
+   |<-- { url: "https://sso..." } ----------|
+   |                  |                      |
+   |---- redirect -----------------------------------> SSO Login
+   |<----- callback com ?code=... + ?state= ----------|
+   |                  |                      |
+   |-- GET /auth/callback?code&state -----> |
+   |                  |-- POST /token -----> |
+   |                  |<-- access_token ---- |
+   |                  |-- GET /userinfo ----> |
+   |                  |<-- user data -------- |
+   |                  |                      |
+   |                  |-- upsert user (CPF anonimizado)
+   |                  |-- create Sanctum token
+   |                  |                      |
+   |<-- { token, user } --------------------|
+   |                  |                      |
+   |-- todas as requisições com Bearer token |
+```
 
-1. **Início (Frontend):** O usuário clica em "Login" no Vue. O Frontend redireciona para `/api/auth/redirect`.
-2. **Redirecionamento (Backend):** O `AuthController@redirect` processa a chamada e gera a URL de autorização OAuth2 contra `sso.staging.acesso.gov.br`. O frontend redireciona a janela atual.
-3. **Autenticação:** O usuário digita CPF/Senha no portal gov.br.
-4. **Callback (Backend):** O provedor GOV.BR redireciona de volta para `/api/auth/callback?code=xxx`.
-5. **Token Generation (Backend):** 
-    - O driver Socialite `acesso-gov-br` troca o código de autorização por tokens de acesso OIDC.
-    - Um perfil `User` é recuperado ou criado (`updateOrCreate`).
-    - O Laravel Sanctum cria um Session Token (SPA/API token genérico).
-6. **Finalização (Frontend):** O backend realiza um `302 Redirect` para a página `/callback` no frontend anexando o Token Sanctum na URL query `?token=XYZ`. O Vue salva o Token na `sessionStorage` e o processo é finalizado.
+## Segurança do Fluxo
 
-## Configuração Necessária
+| Proteção | Mecanismo |
+|---|---|
+| **CSRF** | State aleatório (40 chars) validado no callback |
+| **Code Interception** | PKCE (SHA-256 code_challenge) |
+| **Token Storage** | Access token GOV.BR NUNCA persistido |
+| **Bearer Token** | Sanctum — hash bcrypt, expiração configurável |
+| **CPF** | HMAC-SHA256 irreversível antes de qualquer persistência |
 
-As variáveis de ambiente OBRIGATÓRIAS no `.env` do Backend ou injetadas via Docker são:
+## Endpoints
 
-```ini
-GOVBR_CLIENT_ID=codigo-do-cliente
-GOVBR_CLIENT_SECRET=segredo-do-cliente
-GOVBR_REDIRECT_URI=http://localhost:8000/api/auth/callback
-GOVBR_ENVIRONMENT=staging # ou production
+| Método | Rota | Auth | Descrição |
+|---|---|---|---|
+| `GET` | `/api/auth/redirect` | Público | Retorna URL do SSO |
+| `GET` | `/api/auth/callback` | Público | Processa o callback |
+| `POST` | `/api/auth/logout` | Bearer | Revoga o token |
+| `GET` | `/api/user` | Bearer | Retorna dados do usuário |
+
+## Configuração
+
+```env
+GOVBR_CLIENT_ID=seu_client_id
+GOVBR_CLIENT_SECRET=seu_client_secret
+GOVBR_REDIRECT_URI=http://localhost/callback
+GOVBR_SSO_URL=https://sso.staging.acesso.gov.br   # staging
+# GOVBR_SSO_URL=https://sso.acesso.gov.br          # produção
 ```

@@ -1,30 +1,55 @@
-# Anonimização de Dados (Compliance LGPD)
+# Anonimização de Dados Sensíveis
 
-Quando um usuário solicita o encerramento do seu cadastro com base no "Direito ao esquecimento" da LGPD, os dados transacionais muitas vezes não podem ser completamente eliminados do banco por motivos de histórico fiscal ou referências. 
+## Princípio
 
-Para isso, providenciamos a Ofuscação / Anonimização dos dados de PII (Personally Identifiable Information).
+O NVSL adota **Privacy by Design** — dados sensíveis são protegidos na origem, antes de qualquer persistência.
 
-## Trait `Anonymizable`
+## CPF
 
-Adotamos a trait interna `App\Traits\Anonymizable` em qualquer model que carregue dados sensíveis ao sigilo.
+O CPF **nunca é armazenado em texto claro** no banco de dados.
 
-Ao adicionar esta trait, o model deve prover o mapeamento:
+### Algoritmo
+
 ```php
-public function getAnonymizableFields(): array
+// User::hashCpf($cpf)
+$cpf  = preg_replace('/\D/', '', $cpf);           // Remove máscara
+$hash = hash_hmac('sha256', $cpf, config('app.key')); // HMAC-SHA256
+```
+
+| Propriedade | Valor |
+|---|---|
+| Algoritmo | HMAC-SHA256 |
+| Salt | APP_KEY (256 bits, única por ambiente) |
+| Saída | 64 caracteres hexadecimais |
+| Reversível? | **Não** |
+| Uso | Unicidade do registro (unique index) |
+
+## Access Token GOV.BR
+
+O `access_token` retornado pelo SSO GOV.BR é usado **apenas na memória** durante o callback e **descartado imediatamente** após o `getUserInfo()`. Ele nunca é persistido em banco, logs ou cache.
+
+## Middleware de Anonimização
+
+`AnonymizeResponseMiddleware` remove os seguintes campos de **todas as respostas JSON**:
+
+```
+cpf_hash, cpf, password, remember_token,
+govbr_access_token, govbr_refresh_token, id_token, client_secret
+```
+
+Funciona de forma **recursiva** em objetos aninhados, garantindo que nenhuma serialização acidental exponha dados.
+
+## Campos Expostos pelo /api/user
+
+```json
 {
-    return [
-        'name' => 'Anônimo',
-        'email' => fn($model) => 'anonymized_' . $model->id . '@nvsl.local',
-    ];
+  "id": 1,
+  "name": "João Silva",
+  "email": "joao@email.gov.br",
+  "picture": null,
+  "role": "user",
+  "sub": "12345678901"
 }
 ```
 
-## Execução
-
-Existe um comando Artisan nativo criado para esta finalidade, a ser operado sob rigor por administradores ou CRON jobs:
-
-```bash
-php artisan anonymize:user {ID_DO_USUARIO}
-```
-
-Isso apagará irreversivelmente os dados de identificação do Usuário alvo na tabela do banco de dados e gravará essa alteração massiva nos [Logs de Auditoria](./audit-logs.md) para registrar legalmente a ofuscação.
+> `cpf_hash`, `remember_token` e campos internos **nunca** aparecem aqui.

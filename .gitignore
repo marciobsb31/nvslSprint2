@@ -1,0 +1,16 @@
+# ============================================================
+# NVSL Docs — .gitignore
+# ============================================================
+
+# IDEs
+.idea/
+.vscode/
+*.sw?
+
+# Sistema Operacional
+.DS_Store
+Thumbs.db
+
+# Arquivos temporários
+*.tmp
+*.bak

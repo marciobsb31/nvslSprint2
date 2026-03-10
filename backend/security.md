@@ -1,25 +1,72 @@
-# Infraestrutura de Segurança NVSL Backend
+# Segurança do Backend NVSL
 
-Nossa API possui controles rigorosos.
+## Camadas de Proteção
 
-## Rate Limiting Restritivo
+### 1. Autenticação — Laravel Sanctum (Bearer Token)
 
-A rota de `/api` aplica o middleware nativo do Laravel (`throttle:api`) com cota padrão de 60 requisições por minuto ao mesmo IP/Token para mitigar ataques DDoS ou Scripting.
+Todo endpoint protegido exige o cabeçalho:
+```
+Authorization: Bearer {token}
+```
 
-## Content Security Providers (CORS & HEADERS)
+- Token emitido após callback GOV.BR bem-sucedido
+- Armazenado como **hash bcrypt** na tabela `personal_access_tokens`
+- Revogado explicitamente no logout (`currentAccessToken()->delete()`)
+- Sem refresh token — expiração configurável via `SANCTUM_TOKEN_EXPIRATION`
 
-- **CORS Config**: Rejeitamos acessos XHR de origens que não sejam o Frontend delimitado pelo `FRONTEND_URL` (`http://localhost` localmente). Rotas permitidas: `/api/*`.
-- **Headers HTTP Nginx / Middleware**:
-  1. `X-Frame-Options: DENY`: Evita Clickjacking em painéis administrativos.
-  2. `X-XSS-Protection: 1; mode=block`
-  3. `X-Content-Type-Options: nosniff`
-  4. `Strict-Transport-Security` (Em Produção)
-  5. `Content-Security-Policy: default-src 'self'`
+### 2. Proteção do Fluxo OAuth2 GOV.BR
 
-## Token Laravel Sanctum
+| Ameaça | Mecanismo |
+|---|---|
+| **CSRF** | State aleatório de 40 chars, validado no callback com `hash_equals` |
+| **Code Interception Attack** | PKCE — `code_verifier` (128 chars) + `code_challenge` SHA-256 |
+| **Token Leakage** | Access token GOV.BR **NUNCA** persistido — usado e descartado em memória |
+| **Replay Attack** | State e code_verifier removidos da sessão após uso (one-time) |
 
-O Frontend não retém Refresh Tokens para este MVP, o token de SPA Session do Sanctum é armazenado localmente e expira com um TTL determinado (Token Lifetime / Revogação de Logout).
+### 3. Anonimização de Dados (Privacy by Design)
 
-Toda requisição que requeira autenticação (`/api/user` etc) deve conter o cabeçalho:
-`Authorization: Bearer XYZ`.
-O POST para logout destrói este token ativamente no backend impedindo reuso desautorizado.
+- CPF armazenado como `HMAC-SHA256(cpf, APP_KEY)` — irreversível
+- Access token GOV.BR nunca salvo no banco
+- Campos sensíveis mascarados em toda resposta via `AnonymizeResponseMiddleware`
+
+*Veja detalhe completo em [anonymization.md](anonymization.md)*
+
+### 4. Cabeçalhos HTTP de Segurança
+
+Configurados no `docker/nginx.conf` do backend:
+
+| Cabeçalho | Valor | Proteção |
+|---|---|---|
+| `X-Frame-Options` | `DENY` | Clickjacking |
+| `X-Content-Type-Options` | `nosniff` | MIME sniffing |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Vazamento de URL |
+| `server_tokens` | `off` | Oculta versão Nginx |
+
+### 5. CORS
+
+Configurado via `Illuminate\Http\Middleware\HandleCors` (nativo do Laravel 12).  
+Origens permitidas: definidas por `FRONTEND_URL` no docker-compose.
+
+### 6. Middleware AnonymizeResponseMiddleware
+
+Aplicado globalmente na stack de API. Remove **recursivamente** os seguintes campos de toda resposta JSON antes de enviá-la ao cliente:
+
+```
+cpf_hash, cpf, password, remember_token,
+govbr_access_token, govbr_refresh_token, id_token, client_secret
+```
+
+### 7. Swagger UI — Acesso Restrito
+
+A documentação em `/api/docs` está disponível apenas quando `APP_ENV != production`.  
+Em produção, a rota retorna 404.
+
+### 8. Auditoria
+
+Toda ação de autenticação (login, logout, callback, falha) é registrada com:
+- ID do usuário
+- IP de origem
+- User-Agent
+- Timestamp
+
+*Veja detalhe completo em [audit-logs.md](audit-logs.md)*

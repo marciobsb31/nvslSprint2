@@ -1,24 +1,56 @@
 # Setup do Ambiente Backend
 
-## Dependências Requeridas
+## Pré-requisitos
 
-Embora você possa rodar o sistema nativamente através do `php artisan serve` e banco PostgreSQL local, **recomendamos fortemente** o uso da infraestrutura Docker para evitar quaisquer problemas de versão de PHP ou certificados SSL não conformes locais.
+| Ferramenta | Versão | Uso |
+|---|---|---|
+| Docker | ≥ 24 | Orquestração dos containers |
+| Docker Compose | V2 | Definição dos serviços |
 
-## Como inicializar via Docker (Recomendado)
+> O backend exige **PHP 8.4**, **PostgreSQL 16** e **Redis 7**. O Docker cuida de tudo automaticamente — **não é necessário instalar PHP localmente**.
 
-1. Vá até a raiz do repositório `DOCKER` e clone os arquivos `.env.example` para `.env` tanto no Frontend quanto no Backend.
-    - O `docker-compose.yml` central já injeta as variáveis primárias necessárias (banco de dados, rede).
-2. Execute o build dos containers na pasta DOCKER:
+## Iniciar via Docker (Recomendado)
+
 ```bash
+# 1. Na pasta DOCKER, suba todo o stack
+cd DOCKER
 docker compose up -d --build
+
+# 2. Verifique se o backend está saudável
+docker compose ps
+# nvsl-backend deve estar "healthy"
+
+# 3. Confirme a API
+curl http://localhost:8081/api/health
+# → {"status":"ok","database":"ok","cache":"ok"}
 ```
 
-### Inicializando a Base de Dados
+## Migrations
 
-Após os containers subirem, entre no container `backend` para rodar migrações:
+O **entrypoint** do container executa `php artisan migrate --force` automaticamente ao subir. Não é necessário rodar as migrations manualmente.
+
+Para inspecionar ou rodar comandos Artisan:
+
 ```bash
 docker exec -it nvsl-backend sh
-php artisan migrate
+php artisan migrate:status
+php artisan route:list
 ```
 
-O backend estará ativo em `http://localhost:8000/api`.
+## URLs do Ambiente Local
+
+| Serviço | URL |
+|---|---|
+| API REST | `http://localhost:8081/api` |
+| Swagger UI | `http://localhost:8081/api/docs` |
+| Health Check | `http://localhost:8081/api/health` |
+| Frontend | `http://localhost:80` |
+| PostgreSQL | `localhost:5432` |
+| Redis | `localhost:6379` |
+
+## Variáveis de Ambiente
+
+As variáveis estão definidas hardcoded no `DOCKER/docker-compose.yml`.  
+Consulte `BACKEND/.env.example` para referência completa.
+
+> ⚠️ Preencha `GOVBR_CLIENT_ID` e `GOVBR_CLIENT_SECRET` com seus valores reais para o login GOV.BR funcionar.
