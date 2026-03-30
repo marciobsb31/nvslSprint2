@@ -3,7 +3,11 @@
 # https://docs.microsoft.com/azure/devops/pipelines/languages/docker
 
 trigger:
-- feature/gerenciarSolicitacoesFinal
+  branches:
+    include:
+    - main
+    - feature/gerenciarSolicitacoesFinal
+    - feature/projeto-inicial
 
 resources:
 - repo: self
