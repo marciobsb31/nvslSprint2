@@ -52,9 +52,9 @@ php artisan migrate --force
 echo "[entrypoint] Importando UFs e municípios (IBGE)..."
 php artisan localidades:importar-ibge || echo "[entrypoint] Aviso: importação IBGE falhou (rede?). Execute: php artisan localidades:importar-ibge"
 
-# UsuarioExemploSeeder: perfis, esferas, status_solicitacao e usuários teste-* (POST /api/auth/token-de-teste)
+# DatabaseSeeder (SomenteMarcioSeeder): catálogo + apenas Marcio Pereira da Silva (CPF 00012482196)
 echo "[entrypoint] Executando seeders..."
-php artisan db:seed --class=UsuarioExemploSeeder --force || true
+php artisan db:seed --force || true
 
 # Gera documentaÃ§Ã£o Swagger
 echo "[entrypoint] Gerando documentaÃ§Ã£o Swagger..."

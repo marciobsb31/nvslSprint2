@@ -26,31 +26,6 @@
             </button>
           </div>
 
-          <!-- Perfil de acesso (apenas para testes locais — comentar quando não necessário) -->
-          <div class="login-divider">
-            <span>ou</span>
-          </div>
-
-          <form @submit.prevent="entrar" class="login-form">
-            <div class="login-perfil-field mb-3">
-              <label for="perfil" class="login-perfil-label">Perfil de acesso</label>
-              <select id="perfil" v-model="perfil" class="login-perfil-select" required>
-                <option value="federal">Federal — acesso a todas as solicitações</option>
-                <option value="estadual">Estadual (GO) — apenas solicitações da UF GO</option>
-                <option value="municipal">Municipal (Alexânia/GO) — apenas Alexânia</option>
-              </select>
-            </div>
-
-            <button
-              type="submit"
-              class="br-button primary block"
-              :disabled="carregando"
-              aria-label="Entrar"
-            >
-              {{ carregando ? 'Entrando...' : 'Entrar' }}
-            </button>
-          </form>
-
           <button
             type="button"
             class="br-button success block mt-3 login-register-button"
@@ -79,31 +54,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 const carregandoGovBr = ref(false)
-const carregando = ref(false)
-const perfil = ref<'federal' | 'estadual' | 'municipal'>('federal')
 const erro = ref('')
-
-async function entrar() {
-  carregando.value = true
-  erro.value = ''
-  try {
-    const { data } = await api.post<{ token: string; user: Record<string, unknown> }>(
-      '/auth/token-de-teste',
-      { perfil: perfil.value }
-    )
-    sessionStorage.setItem('nvsl_token', data.token)
-    authStore.setUser(data.user)
-    await router.replace({ name: 'gerenciar-cadastros' })
-  } catch (e: unknown) {
-    const ax = e as { response?: { data?: { message?: string } }; message?: string }
-    erro.value =
-      ax.response?.data?.message
-      ?? ax.message
-      ?? 'Falha ao obter token de teste. Rode no backend: php artisan db:seed (usuários de teste ausentes).'
-  } finally {
-    carregando.value = false
-  }
-}
 
 onMounted(() => {
   processarRetornoGovBr()
@@ -219,23 +170,6 @@ async function processarRetornoGovBr() {
   font-weight: 600;
 }
 
-.login-divider {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0.75rem 0 1rem;
-  color: var(--color-secondary-06, #666);
-  font-size: 0.875rem;
-}
-
-.login-divider::before,
-.login-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--color-secondary-04, #ddd);
-}
-
 .login-title {
   width: 100%;
   text-align: center;
@@ -252,41 +186,6 @@ async function processarRetornoGovBr() {
   margin: 0;
   font-size: 1.0625rem;
   line-height: 1.45;
-}
-
-.login-form .block {
-  width: 100%;
-}
-
-.login-perfil-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.login-perfil-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-secondary-08, #333);
-}
-
-.login-perfil-select {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  font-family: inherit;
-  color: var(--color-secondary-09, #333);
-  background-color: var(--bg-color, #fff);
-  border: 1px solid var(--color-secondary-04, #ccc);
-  border-radius: 6px;
-  appearance: auto;
-  cursor: pointer;
-}
-
-.login-perfil-select:focus {
-  outline: 3px solid var(--color-support-05, #ffcd07);
-  outline-offset: 2px;
-  border-color: var(--color-primary-default, #1351b4);
 }
 
 .login-register-button {

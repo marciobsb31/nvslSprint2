@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\AuditLog;
 use App\Models\Esfera;
 use App\Models\Municipio;
 use App\Models\Perfil;
@@ -223,34 +224,83 @@ class UsuarioExemploSeeder extends Seeder
             );
         }
 
-        // --- 5. Márcio Pereira (GOV.BR) ---
+        // --- 5. Márcio Pereira da Silva (GOV.BR) — mesmos vínculos federais de Maria + contexto federal (última solicitação) ---
+        if ($legado = Usuario::query()->where('cpf', '47385199806')->first()) {
+            PerfilUsuario::query()->where('usuario_id', $legado->id)->delete();
+            SolicitacaoCadastro::query()->where('user_id', $legado->id)->delete();
+            AuditLog::query()->where('user_id', $legado->id)->delete();
+            $legado->tokens()->delete();
+            $legado->delete();
+        }
+
         $marcio = Usuario::updateOrCreate(
-            ['cpf' => '47385199806'],
+            ['cpf' => '00012482196'],
             [
-                'govbr_sub' => '47385199806',
-                'nome'      => 'Márcio Pereira da Silva',
-                'email'     => 'marcio.silva@ministerio.gov.br',
+                'govbr_sub' => '00012482196',
+                'nome'      => 'Marcio Pereira da Silva',
+                'email'     => 'marcio.pereira@ministerio.gov.br',
                 'telefone'  => null,
             ]
         );
         $this->substituirVinculosPerfil($marcio->id, [
             ['perfil' => 'Gestor Nacional', 'ativo' => true, 'inicio' => $hoje, 'fim' => null],
+            ['perfil' => 'Gestor Estadual', 'ativo' => false, 'inicio' => $hoje, 'fim' => null],
+            ['perfil' => 'Gestor Municipal', 'ativo' => false, 'inicio' => $hoje, 'fim' => null],
+            ['perfil' => 'Administrador Nacional', 'ativo' => false, 'inicio' => $hoje, 'fim' => null],
+            ['perfil' => 'Administrador Estadual', 'ativo' => false, 'inicio' => $hoje, 'fim' => null],
+            ['perfil' => 'Administrador Municipal', 'ativo' => false, 'inicio' => $hoje, 'fim' => null],
         ], $perfis);
 
-        if ($esferaFederal && $ufDF && $statusAprovado) {
-            SolicitacaoCadastro::updateOrCreate(
-                ['user_id' => $marcio->id, 'status_id' => $statusAprovado->id, 'esfera_id' => $esferaFederal->id],
-                [
-                    'email_institucional'    => 'marcio.silva@ministerio.gov.br',
-                    'telefone_institucional' => '61999999999',
-                    'uf_id'                  => $ufDF->id,
-                    'municipio_id'           => $munBrasilia?->id,
-                    'orgao'                  => 'Ministério dos Direitos Humanos e da Cidadania',
-                    'cargo'                  => 'Gestor nacional',
-                    'perfil_id_solicitado'   => $perfis->get('Gestor Nacional')->id,
-                    'aceite_termo_at'        => now(),
-                ]
-            );
+        if ($statusAprovado) {
+            SolicitacaoCadastro::query()
+                ->where('user_id', $marcio->id)
+                ->where('status_id', $statusAprovado->id)
+                ->delete();
+        }
+        if ($ufGO && $esferaEstadual && $statusAprovado) {
+            SolicitacaoCadastro::create([
+                'user_id'                => $marcio->id,
+                'email_institucional'    => 'marcio.pereira@ministerio.gov.br',
+                'telefone_institucional' => '61999887766',
+                'esfera_id'              => $esferaEstadual->id,
+                'uf_id'                  => $ufGO->id,
+                'municipio_id'           => null,
+                'orgao'                  => 'Secretaria de Educação de Goiás (vínculo estadual de teste)',
+                'cargo'                  => 'Gestor estadual',
+                'perfil_id_solicitado'   => $perfis->get('Gestor Estadual')->id,
+                'status_id'              => $statusAprovado->id,
+                'aceite_termo_at'        => now(),
+            ]);
+        }
+        if ($ufGO && $esferaMunicipal && $statusAprovado) {
+            SolicitacaoCadastro::create([
+                'user_id'                => $marcio->id,
+                'email_institucional'    => 'marcio.pereira@ministerio.gov.br',
+                'telefone_institucional' => '61999887766',
+                'esfera_id'              => $esferaMunicipal->id,
+                'uf_id'                  => $ufGO->id,
+                'municipio_id'           => $munAlexaniaMaria?->id,
+                'orgao'                  => 'Prefeitura de Alexânia (vínculo municipal de teste)',
+                'cargo'                  => 'Gestor municipal',
+                'perfil_id_solicitado'   => $perfis->get('Gestor Municipal')->id,
+                'status_id'              => $statusAprovado->id,
+                'aceite_termo_at'        => now(),
+            ]);
+        }
+        if ($ufDF && $esferaFederal && $statusAprovado) {
+            SolicitacaoCadastro::create([
+                'user_id'                => $marcio->id,
+                'email_institucional'    => 'marcio.pereira@ministerio.gov.br',
+                'telefone_institucional' => '61999887766',
+                'esfera_id'              => $esferaFederal->id,
+                'uf_id'                  => $ufDF->id,
+                'municipio_id'           => $munBrasilia?->id,
+                'orgao'                  => 'Ministério dos Direitos Humanos e da Cidadania',
+                'cargo'                  => 'Gestor nacional',
+                'perfil_id_solicitado'   => $perfis->get('Gestor Nacional')->id,
+                'status_id'              => $statusAprovado->id,
+                'aceite_termo_at'        => now(),
+            ]);
         }
 
         // --- 6. Roberto Alves (GO) ---
@@ -302,7 +352,7 @@ class UsuarioExemploSeeder extends Seeder
                 ['Federal (+ est./mun.)', $federal->nome, $federal->email, $federal->govbr_sub, 'Gestor Nacional (6 perfis)'],
                 ['Estadual GO', $estadual->nome, $estadual->email, $estadual->govbr_sub, 'Gestor Estadual'],
                 ['Municipal Alexânia/GO', $municipal->nome, $municipal->email, $municipal->govbr_sub, 'Gestor Municipal'],
-                ['GOV.BR teste', $marcio->nome, $marcio->email, $marcio->govbr_sub, 'Gestor Nacional'],
+                ['GOV.BR (espelho Maria federal)', $marcio->nome, $marcio->email, $marcio->govbr_sub, 'Gestor Nacional (6 perfis)'],
                 ['4 vínculos', $carlos->nome, $carlos->email, $carlos->govbr_sub, 'Gestor Estadual'],
                 ['3 vínculos', $roberto->nome, $roberto->email, $roberto->govbr_sub, 'Gestor Estadual'],
             ]
