@@ -34,4 +34,4 @@ As variáveis estão definidas no `docker-compose.yml`. Para alterar valores, ed
 
 ## Documentação
 
-Consulte [DOCS/frontend/docker.md](../DOCS/frontend/docker.md) para instruções detalhadas.
+Consulte [documentacao/frontend/docker.md](../documentacao/frontend/docker.md) para instruções detalhadas.

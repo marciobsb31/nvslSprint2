@@ -37,24 +37,25 @@ npm run dev
 ## Docker
 
 ```bash
-# A partir do repositório DOCKER
+# A partir da pasta docker/ na raiz do monorepo
+cd ../docker
 docker compose up --build -d
 ```
 
 ## Documentação
 
-Acesse a documentação completa no repositório **DOCS**:
+Documentação técnica em **documentacao/**:
 
 | Documento | Descrição |
 |---|---|
-| [Arquitetura](../DOCS/frontend/architecture.md) | Estrutura e padrões do projeto |
-| [Setup](../DOCS/frontend/setup.md) | Instalação e configuração |
-| [Autenticação GOV.BR](../DOCS/frontend/authentication.md) | Fluxo OIDC + PKCE |
-| [Design System](../DOCS/frontend/design-system.md) | GOV.BR DS — uso e componentes |
-| [Segurança](../DOCS/frontend/security.md) | Cabeçalhos, tokens, CSP |
-| [Acessibilidade](../DOCS/frontend/accessibility.md) | WCAG 2.1 AA + eMAG |
-| [Docker](../DOCS/frontend/docker.md) | Build e execução com Docker |
-| [Contribuição](../DOCS/frontend/contributing.md) | Padrões e fluxo de trabalho |
+| [Arquitetura](../documentacao/frontend/architecture.md) | Estrutura e padrões do projeto |
+| [Setup](../documentacao/frontend/setup.md) | Instalação e configuração |
+| [Autenticação GOV.BR](../documentacao/frontend/authentication.md) | Fluxo OIDC + PKCE |
+| [Design System](../documentacao/frontend/design-system.md) | GOV.BR DS — uso e componentes |
+| [Segurança](../documentacao/frontend/security.md) | Cabeçalhos, tokens, CSP |
+| [Acessibilidade](../documentacao/frontend/accessibility.md) | WCAG 2.1 AA + eMAG |
+| [Docker](../documentacao/frontend/docker.md) | Build e execução com Docker |
+| [Contribuição](../documentacao/frontend/contributing.md) | Padrões e fluxo de trabalho |
 
 ## Variáveis de Ambiente
 

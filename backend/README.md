@@ -18,7 +18,7 @@ API REST do Sistema NVSL — autenticação GOV.BR, Laravel 12, PHP 8.4, Postgre
 ## Iniciar (Docker)
 
 ```bash
-cd NVSL_DOCKER
+cd docker
 docker compose up -d --build
 ```
 
@@ -104,22 +104,22 @@ Acesse `http://localhost:8081/api/docs`, clique em **Authorize** e insira o toke
 
 ## Variáveis de Ambiente
 
-Consulte `.env.example` para referência. As variáveis de ambiente local costumam estar no `NVSL_DOCKER/docker-compose.yml`.
+Consulte `.env.example` para referência. As variáveis de ambiente local costumam estar no `docker/docker-compose.yml`.
 
 > **Atenção:** Preencha `GOVBR_CLIENT_ID` e `GOVBR_CLIENT_SECRET` com os valores reais do GOV.BR.
 
 ## Documentação Completa
 
-Disponível em [`docs/backend/`](../docs/backend/):
+Disponível em [`documentacao/backend/`](../documentacao/backend/):
 
-- [Arquitetura](../docs/backend/architecture.md)
-- [Autenticação GOV.BR](../docs/backend/authentication.md)
-- [Anonimização de Dados](../docs/backend/anonymization.md)
-- [Logs de Auditoria](../docs/backend/audit-logs.md)
-- [Segurança](../docs/backend/security.md)
-- [Swagger / OpenAPI](../docs/backend/swagger.md)
-- [Testes](../docs/backend/testing.md)
-- [Docker](../docs/backend/docker.md)
-- [Setup](../docs/backend/setup.md)
-- [SonarQube](../docs/backend/sonarqube.md)
-- [Contribuição](../docs/backend/contributing.md)
+- [Arquitetura](../documentacao/backend/architecture.md)
+- [Autenticação GOV.BR](../documentacao/backend/authentication.md)
+- [Anonimização de Dados](../documentacao/backend/anonymization.md)
+- [Logs de Auditoria](../documentacao/backend/audit-logs.md)
+- [Segurança](../documentacao/backend/security.md)
+- [Swagger / OpenAPI](../documentacao/backend/swagger.md)
+- [Testes](../documentacao/backend/testing.md)
+- [Docker](../documentacao/backend/docker.md)
+- [Setup](../documentacao/backend/setup.md)
+- [SonarQube](../documentacao/backend/sonarqube.md)
+- [Contribuição](../documentacao/backend/contributing.md)

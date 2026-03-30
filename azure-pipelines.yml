@@ -24,8 +24,8 @@ stages:
       displayName: Build backend image
       inputs:
         command: build
-        dockerfile: NVSL_BACKEND/Dockerfile-backend
-        buildContext: NVSL_BACKEND
+        dockerfile: backend/Dockerfile-backend
+        buildContext: backend
         repository: nvsl-backend
         tags: |
           $(tag)
@@ -34,8 +34,8 @@ stages:
       displayName: Build frontend image
       inputs:
         command: build
-        dockerfile: NVSL_FRONTEND/Dockerfile-frontend
-        buildContext: NVSL_FRONTEND
+        dockerfile: frontend/Dockerfile-frontend
+        buildContext: frontend
         repository: nvsl-frontend
         tags: |
           $(tag)

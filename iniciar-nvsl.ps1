@@ -96,7 +96,7 @@ if (-not (Test-DockerEngine)) {
     }
 }
 
-$required = @("NVSL_DOCKER", "NVSL_BACKEND", "NVSL_FRONTEND")
+$required = @("docker", "backend", "frontend")
 foreach ($dir in $required) {
     if (-not (Test-Path "$baseDir\$dir")) {
         Write-Host "[ERRO] Pasta $dir nao encontrada em $baseDir" -ForegroundColor Red
@@ -104,7 +104,7 @@ foreach ($dir in $required) {
     }
 }
 
-Set-Location "$baseDir\NVSL_DOCKER"
+Set-Location "$baseDir\docker"
 
 $composeArgs = @("compose", "up", "-d")
 if (-not $SemBuild) {
@@ -156,9 +156,9 @@ Write-Host "[6/6] Frontend..." -ForegroundColor Yellow
 if ($ViteLocal) {
     Write-Host "  Parando container nvsl-frontend (porta 80) para subir Vite em http://localhost:5176..." -ForegroundColor Gray
     docker compose stop frontend 2>$null
-    $frontDir = "$baseDir\NVSL_FRONTEND"
+    $frontDir = "$baseDir\frontend"
     if (-not (Test-Path "$frontDir\node_modules")) {
-        Write-Host "  npm install em NVSL_FRONTEND..." -ForegroundColor Gray
+        Write-Host "  npm install em frontend..." -ForegroundColor Gray
         Push-Location $frontDir
         npm install
         Pop-Location
@@ -180,6 +180,6 @@ Write-Host "  Frontend:  http://localhost" -ForegroundColor White
 Write-Host "  Backend:   http://localhost:8081/api" -ForegroundColor White
 Write-Host "  Health:    http://localhost:8081/api/health" -ForegroundColor White
 Write-Host ""
-Write-Host "  Parar tudo:  cd NVSL_DOCKER; docker compose down" -ForegroundColor Gray
+Write-Host "  Parar tudo:  cd docker; docker compose down" -ForegroundColor Gray
 Write-Host "  Opcoes: -ViteLocal  |  -SemImportacaoIbge  |  -SemBuild" -ForegroundColor Gray
 Write-Host ""

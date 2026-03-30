@@ -30,5 +30,5 @@ Documentos/
 docs/
 
 # Playwright artifacts
-NVSL_FRONTEND/playwright-report/
-NVSL_FRONTEND/test-results/
+frontend/playwright-report/
+frontend/test-results/
