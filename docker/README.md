@@ -1,37 +1,56 @@
 # NVSL — Docker Infrastructure
 
-Repositório de infraestrutura Docker do projeto **NVSL**.
+Orquestração dos serviços do **NVSL** (frontend Vue 3, API Laravel 12, PostgreSQL, Redis).
 
-## Serviços
+## Serviços (`docker-compose.yml`)
 
-| Serviço | Imagem | Porta | Descrição |
-|---|---|---|---|
-| `frontend` | `nvsl-frontend:latest` | `80` | SPA Vue 3 servida com Nginx |
-| `backend-fpm` | `nvsl-backend-fpm:latest` | `-` | API Laravel 12 (Core) |
-| `backend-web` | `nvsl-backend-web:latest` | `8000` | Nginx Proxy para o Backend |
-| `postgres` | `postgres:16-alpine` | `5432` | Banco de Dados relacional |
-| `maincache` | `redis:7-alpine` | `6379` | Cache central compartilhado (Externo) |
+| Serviço     | Imagem / build        | Porta host | Descrição                          |
+|------------|------------------------|------------|------------------------------------|
+| `frontend` | `nvsl-frontend:latest` | `80`       | SPA com Nginx (porta interna 80)   |
+| `backend`  | `nvsl-backend:latest`  | `8081`→81  | API Laravel + Nginx interno na **81** |
+| `postgres` | `postgres:16-alpine`   | `5432`     | Banco relacional                   |
+| `redis`    | `redis:7-alpine`       | `6379`     | Cache / sessão                     |
+| `ssl-proxy`| `nginx:alpine`         | `443`      | Opcional (`profile: ssl`); proxy HTTPS → `backend:81` |
 
-## Quick Start
+Healthchecks: frontend `http://localhost:80/index.html`; backend `http://localhost:81/api/health`.
 
-```bash
-# Build e start dos containers
-docker compose up --build -d
+## Contexto de build (monorepo × Azure — sem conflito de path)
 
-# Inicializar Banco de Dados (na primeira execução)
-docker exec -it nvsl-backend-fpm php artisan migrate
+O `docker-compose.yml` usa **interpolacao** para o diretório de build:
 
-# Acessar a aplicação
-# Frontend: http://localhost
-# Backend:  http://localhost:8000/api
+- `NVSL_COMPOSE_FRONTEND_CONTEXT` — padrão **`../frontend`** (pasta `frontend` ao lado de `docker/` no monorepo).
+- `NVSL_COMPOSE_BACKEND_CONTEXT` — padrão **`../backend`**.
+
+No **Azure DevOps**, com repositórios irmãos `NVSL_FRONTEND` e `NVSL_BACKEND`, defina no pipeline ou num `.env` na raiz do compose:
+
+```env
+NVSL_COMPOSE_FRONTEND_CONTEXT=../NVSL_FRONTEND
+NVSL_COMPOSE_BACKEND_CONTEXT=../NVSL_BACKEND
 ```
 
-## Variáveis de Ambiente
+Copie `docker/.env.example` para `.env` e ajuste. O Compose carrega `.env` automaticamente para interpolar o YAML.
 
-As variáveis estão definidas no `docker-compose.yml`. Para alterar valores, edite o arquivo e execute `docker compose up --build -d`.
+## Quick start (monorepo)
 
-> **Atenção:** Variáveis `VITE_*` são embutidas no bundle durante o build. Alterações requerem rebuild da imagem.
+Na raiz do monorepo:
+
+```bash
+cd docker
+docker compose up --build -d
+docker exec -it nvsl-backend php artisan migrate --force
+```
+
+- Frontend: http://localhost  
+- API: http://localhost:8081/api  
+
+## Variáveis de ambiente da aplicação
+
+Valores principais estão em `docker-compose.yml` (serviço `backend`). Para **nvsl.dev** ou outros ambientes, prefira sobrescrever via variáveis de pipeline / segredos, sem duplicar chaves no mesmo arquivo.
+
+## SSL proxy (`ssl-proxy/nginx-ssl.conf`)
+
+O Nginx deve apontar para **`http://backend:81`** (porta interna do container backend). Alinhe com `ports` e `healthcheck` do serviço `backend`.
 
 ## Documentação
 
-Consulte [documentacao/frontend/docker.md](../documentacao/frontend/docker.md) para instruções detalhadas.
+Instruções adicionais podem existir em `documentacao/` no monorepo (caminhos relativos podem variar conforme o repositório clonado).

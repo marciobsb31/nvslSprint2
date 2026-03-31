@@ -8,8 +8,12 @@
 #   - postgres  : PostgreSQL 16 (:5432)
 #   - redis     : Redis 7 (:6379)
 #
-# ATENÇÃO: Variáveis hardcoded conforme requisito do projeto.
-# Em produção, utilizar Vault ou AWS Secrets Manager.
+# Contexto de build (interpolacao via .env ou env do CI):
+#   NVSL_COMPOSE_FRONTEND_CONTEXT (padrao: ../frontend) — no Azure: ../NVSL_FRONTEND
+#   NVSL_COMPOSE_BACKEND_CONTEXT  (padrao: ../backend)  — no Azure: ../NVSL_BACKEND
+# Ver docker/.env.example
+#
+# ATENÇÃO: Segredos em produção: Vault ou AWS Secrets Manager.
 # ============================================================
 
 services:
@@ -19,7 +23,7 @@ services:
   # -----------------------------------------------------------
   frontend:
     build:
-      context: ../frontend
+      context: ${NVSL_COMPOSE_FRONTEND_CONTEXT:-../frontend}
       dockerfile: Dockerfile-frontend
       args:
         VITE_API_BASE_URL: /api
@@ -49,7 +53,7 @@ services:
   # -----------------------------------------------------------
   backend:
     build:
-      context: ../backend
+      context: ${NVSL_COMPOSE_BACKEND_CONTEXT:-../backend}
       dockerfile: Dockerfile-backend
     image: nvsl-backend:latest
     container_name: nvsl-backend
