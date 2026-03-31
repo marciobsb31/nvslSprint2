@@ -32,3 +32,4 @@ docs/
 # Playwright artifacts
 frontend/playwright-report/
 frontend/test-results/
+node_modules
