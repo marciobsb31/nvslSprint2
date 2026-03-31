@@ -3,8 +3,8 @@
 # Repositório: DOCKER
 #
 # Orquestra todos os serviços do projeto:
-#   - frontend  : Vue 3/Vite via Nginx (:80)
-#   - backend   : Laravel 12 + PHP-FPM + Nginx (:8081)
+#   - frontend  : Vue 3/Vite via Nginx — host :80 → container :80
+#   - backend   : Laravel 12 + PHP-FPM + Nginx — host :8081 → Nginx da API na :81 (healthcheck e ssl-proxy usam :81)
 #   - postgres  : PostgreSQL 16 (:5432)
 #   - redis     : Redis 7 (:6379)
 #
@@ -86,8 +86,8 @@ services:
       - REDIS_PORT=6379
       - REDIS_CLIENT=predis
       # -- Sanctum --
-      - SANCTUM_STATEFUL_DOMAINS=localhost,localhost:80,localhost:5176,127.0.0.1
-      # Origem do SPA: Docker expõe frontend em :80. Com npm run dev (Vite :5176), inclua também no SANCTUM acima.
+      - SANCTUM_STATEFUL_DOMAINS=localhost,localhost:80,localhost:5174,localhost:5176,127.0.0.1
+      # Origem do SPA: Docker em :80; Vite dev costuma ser :5174 ou :5176 — mantenha as portas usadas no SANCTUM.
       - FRONTEND_URL=http://localhost
       - GOVBR_FRONTEND_URL=http://localhost
       # -- GOV.BR SSO (homologação: sso.staging.acesso.gov.br) —
@@ -184,6 +184,8 @@ networks:
 # -------------------------------------------------------
 # Volumes persistentes
 # -------------------------------------------------------
+# nvsl-ssl-certs: criado pelo Compose (popule com crt/key antes do ssl-proxy ou via pipeline).
+# Somente use volume externo (external: true) num docker-compose.override.yml local se a infra já provisionar o volume.
 volumes:
   nvsl-pgdata:
   nvsl-ssl-certs:

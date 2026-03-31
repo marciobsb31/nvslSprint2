@@ -12,7 +12,24 @@ Orquestração dos serviços do **NVSL** (frontend Vue 3, API Laravel 12, Postgr
 | `redis`    | `redis:7-alpine`       | `6379`     | Cache / sessão                     |
 | `ssl-proxy`| `nginx:alpine`         | `443`      | Opcional (`profile: ssl`); proxy HTTPS → `backend:81` |
 
-Healthchecks: frontend `http://localhost:80/index.html`; backend `http://localhost:81/api/health`.
+Healthchecks: frontend `http://localhost:80/index.html`; backend **dentro do container** `http://localhost:81/api/health` (mapeamento host `8081:81`).
+
+## Convenções (alinhar com NVSL_DOCKER / evitar conflitos de PR)
+
+| O quê | Valor canônico |
+|--------|----------------|
+| Nginx da API **dentro** do container `backend` | porta **81** (`healthcheck`, `ssl-proxy` → `http://backend:81`) |
+| API no **host** | `http://localhost:8081` (`ports: "8081:81"`) |
+| Frontend no **host** | `http://localhost` (`80:80`) |
+| `ssl-proxy` | `profiles: [ssl]` — não sobe no `up` padrão; use `--profile ssl` |
+| Volume `nvsl-ssl-certs` | gerenciado pelo Compose; `external: true` só via `docker-compose.override.yml` se a infra exigir |
+| Contextos de build | `NVSL_COMPOSE_*` com fallback `../frontend` e `../backend`; no Azure irmão, `.env` com `../NVSL_FRONTEND` e `../NVSL_BACKEND` |
+
+Subir também o proxy HTTPS (GOV.BR em domínio de teste):
+
+```bash
+docker compose --profile ssl up -d --build
+```
 
 ## Contexto de build (monorepo × Azure — sem conflito de path)
 
