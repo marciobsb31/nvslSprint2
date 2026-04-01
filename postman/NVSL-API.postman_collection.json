@@ -1,0 +1,438 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-nvsl-api-0001",
+    "name": "NVSL API",
+    "description": "Coleção das rotas em `backend/routes/api.php`.\n\n**Fluxo recomendado (local):**\n1. Importe também o environment `NVSL-Local.postman_environment.json` e selecione-o.\n2. Execute **POST /api/auth/token-de-teste** (só com `APP_ENV=local` ou `testing`). O *Test* grava `access_token` automaticamente.\n3. Use as pastas **Autenticado (Bearer)** — o token vai no header `Authorization`.\n\n**Produção / homologação:** o token de teste é bloqueado. Obtenha token via GOV.BR (`GET /api/auth/redirect` → login → `POST /api/auth/exchange` com o `code`) ou cole manualmente em `access_token` no environment.\n\nVariáveis úteis: `solicitacao_id`, `perfil_id`, `perfil_usuario_id` (ajuste após listagens). CPF de exemplo na solicitação pública é válido para o algoritmo do backend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "solicitacao_id",
+      "value": "1"
+    },
+    {
+      "key": "perfil_id",
+      "value": "1"
+    },
+    {
+      "key": "perfil_usuario_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticação",
+      "item": [
+        {
+          "name": "GET Iniciar login GOV.BR (URL SSO)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/redirect",
+            "description": "Retorna JSON `{ \"url\": \"...\" }` para abrir no browser."
+          }
+        },
+        {
+          "name": "GET Callback GOV.BR (browser — referência)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/callback?code=&state=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "callback"],
+              "query": [
+                { "key": "code", "value": "" },
+                { "key": "state", "value": "" }
+              ]
+            },
+            "description": "Normalmente chamado pelo SSO. No Postman use só para depuração."
+          }
+        },
+        {
+          "name": "POST Trocar code por token (GOV.BR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const j = pm.response.json();",
+                  "    if (j.token) {",
+                  "        pm.environment.set('access_token', j.token);",
+                  "        pm.collectionVariables.set('access_token', j.token);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{govbr_exchange_code}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/exchange",
+            "description": "Preencha `govbr_exchange_code` no environment (fragmento após redirect do frontend)."
+          }
+        },
+        {
+          "name": "POST Obter token de teste (local)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const j = pm.response.json();",
+                  "    if (j.token) {",
+                  "        pm.environment.set('access_token', j.token);",
+                  "        pm.collectionVariables.set('access_token', j.token);",
+                  "        console.log('access_token salvo (environment + collection).');",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfil\": \"{{perfil_teste}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/token-de-teste",
+            "description": "`perfil`: federal | estadual | municipal. Exige seed dos usuários de teste e `APP_ENV=local`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Público (sem token)",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health"
+          }
+        },
+        {
+          "name": "GET Esferas",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/esferas"
+          }
+        },
+        {
+          "name": "GET Localidades — UFs",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/localidades/ufs"
+          }
+        },
+        {
+          "name": "GET Localidades — Municípios por UF",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/localidades/municipios?uf=GO",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "localidades", "municipios"],
+              "query": [{ "key": "uf", "value": "GO" }]
+            }
+          }
+        },
+        {
+          "name": "GET Localidades — Completo (UFs + municípios)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/localidades/completo"
+          }
+        },
+        {
+          "name": "GET Verificar CPF (solicitações)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/solicitacoes-cadastro/verificar-cpf?cpf=52998224725",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "solicitacoes-cadastro", "verificar-cpf"],
+              "query": [{ "key": "cpf", "value": "52998224725" }]
+            }
+          }
+        },
+        {
+          "name": "POST Criar solicitação de cadastro (público)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuário Teste Postman\",\n  \"CPF\": \"52998224725\",\n  \"emailInstitucional\": \"teste@exemplo.gov.br\",\n  \"telefoneInstitucional\": \"61988887777\",\n  \"esferaAtuacao\": \"estadual\",\n  \"uf\": \"GO\",\n  \"municipio\": \"Goiânia\",\n  \"orgao\": \"Órgão Exemplo\",\n  \"cargo\": \"Analista\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/solicitacoes-cadastro"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Autenticado (Bearer)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "POST Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "GET Usuário atual (me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/user"
+          }
+        },
+        {
+          "name": "GET Perfis do usuário",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/perfis"
+          }
+        },
+        {
+          "name": "GET Perfis ativos / vigentes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/user/perfis-ativos"
+          }
+        },
+        {
+          "name": "POST Trocar contexto (perfil ativo)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfil_usuario_id\": {{perfil_usuario_id}}\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/user/trocar-contexto"
+          }
+        },
+        {
+          "name": "GET Gerenciar perfis — listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/gerenciar-perfis?nome=&status=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "gerenciar-perfis"],
+              "query": [
+                { "key": "nome", "value": "", "disabled": true },
+                { "key": "status", "value": "ativo", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Gerenciar perfis — permissões",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/gerenciar-perfis/permissoes"
+          }
+        },
+        {
+          "name": "GET Gerenciar perfis — hierarquia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/gerenciar-perfis/hierarquia"
+          }
+        },
+        {
+          "name": "POST Gerenciar perfis — criar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Perfil Novo Postman\",\n  \"descricao\": \"Criado via collection\",\n  \"ativo\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/gerenciar-perfis"
+          }
+        },
+        {
+          "name": "GET Gerenciar perfis — detalhe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/gerenciar-perfis/{{perfil_id}}"
+          }
+        },
+        {
+          "name": "PUT Gerenciar perfis — atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Perfil Atualizado\",\n  \"descricao\": \"Atualizado via Postman\",\n  \"ativo\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/gerenciar-perfis/{{perfil_id}}"
+          }
+        },
+        {
+          "name": "GET Gerenciar perfis — histórico",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/gerenciar-perfis/{{perfil_id}}/historico"
+          }
+        },
+        {
+          "name": "GET Solicitações — listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/solicitacoes-cadastro",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "solicitacoes-cadastro"],
+              "query": [
+                { "key": "cpf", "value": "", "disabled": true },
+                { "key": "nome", "value": "", "disabled": true },
+                { "key": "uf", "value": "", "disabled": true },
+                { "key": "municipio", "value": "", "disabled": true },
+                { "key": "orgao", "value": "", "disabled": true },
+                { "key": "esfera", "value": "", "disabled": true },
+                { "key": "status", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Solicitações — detalhe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/solicitacoes-cadastro/{{solicitacao_id}}"
+          }
+        },
+        {
+          "name": "PATCH Solicitações — avaliar (aprovar)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"aprovado\",\n  \"perfil_id\": {{perfil_id}},\n  \"vigencia_inicio\": \"2026-01-01\",\n  \"vigencia_fim\": null\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/solicitacoes-cadastro/{{solicitacao_id}}"
+          }
+        },
+        {
+          "name": "PATCH Solicitações — avaliar (reprovar)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"reprovado\",\n  \"justificativa\": \"Justificativa de reprovação com mais de dez caracteres.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/solicitacoes-cadastro/{{solicitacao_id}}"
+          }
+        },
+        {
+          "name": "POST Solicitações — adicionar perfil vinculado",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perfil_id\": {{perfil_id}},\n  \"vigencia_inicio\": \"2026-01-01\",\n  \"vigencia_fim\": null\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/solicitacoes-cadastro/{{solicitacao_id}}/perfis"
+          }
+        },
+        {
+          "name": "PATCH Solicitações — ativar perfil vinculado",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/api/solicitacoes-cadastro/{{solicitacao_id}}/perfis/{{perfil_usuario_id}}/ativar"
+          }
+        },
+        {
+          "name": "PATCH Solicitações — desativar perfil vinculado",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/api/solicitacoes-cadastro/{{solicitacao_id}}/perfis/{{perfil_usuario_id}}/desativar"
+          }
+        },
+        {
+          "name": "POST Criar solicitação (autenticado — exige perfilId + vigenciaInicio)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Usuário Autenticado Postman\",\n  \"CPF\": \"52998224725\",\n  \"emailInstitucional\": \"auth@exemplo.gov.br\",\n  \"telefoneInstitucional\": \"61988887777\",\n  \"esferaAtuacao\": \"federal\",\n  \"uf\": \"DF\",\n  \"municipio\": \"Brasília\",\n  \"orgao\": \"Órgão Federal\",\n  \"cargo\": \"Servidor\",\n  \"perfilId\": {{perfil_id}},\n  \"vigenciaInicio\": \"2026-01-01\",\n  \"vigenciaFim\": null\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/solicitacoes-cadastro"
+          }
+        }
+      ]
+    }
+  ]
+}

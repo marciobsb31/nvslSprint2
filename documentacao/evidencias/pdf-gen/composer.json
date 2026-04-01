@@ -1,0 +1,12 @@
+{
+  "name": "nvsl/evidencia-pdf-local",
+  "description": "Gera PDF a partir do Markdown de evidências (uso local)",
+  "require": {
+    "php": ">=8.1",
+    "dompdf/dompdf": "^3.0",
+    "league/commonmark": "^2.4"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}
